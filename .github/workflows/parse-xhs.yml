@@ -1,0 +1,49 @@
+name: Parse XHS Link
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Public Xiaohongshu share URL
+        required: true
+        type: string
+      max_images:
+        description: Max number of images to download
+        required: false
+        default: '12'
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  parse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Parse and download images
+        env:
+          XHS_URL: ${{ inputs.url }}
+          MAX_IMAGES: ${{ inputs.max_images }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GITHUB_SERVER_URL: ${{ github.server_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          node scripts/workflow-parse.mjs
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: xhs-result-${{ github.run_id }}
+          path: output
+          if-no-files-found: error
+          retention-days: 3
