@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>XHS Image Parser</title>
+  <style>
+    :root {
+      --bg-1: #0b1020;
+      --bg-2: #151b31;
+      --card: rgba(255,255,255,0.08);
+      --border: rgba(255,255,255,0.14);
+      --text: #eef2ff;
+      --muted: #a7b0d6;
+      --accent: #7c9cff;
+      --accent-2: #9f7cff;
+      --success: #35c48b;
+      --danger: #ff6b81;
+      --shadow: 0 20px 80px rgba(0,0,0,0.35);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(124,156,255,0.20), transparent 28%),
+        radial-gradient(circle at top right, rgba(159,124,255,0.16), transparent 24%),
+        linear-gradient(135deg, var(--bg-1), var(--bg-2));
+      min-height: 100vh;
+    }
+
+    .container {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 48px 0 64px;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(34px, 6vw, 64px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .sub {
+      max-width: 760px;
+      margin: 16px auto 0;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.75;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: var(--shadow);
+    }
+
+    .input-panel {
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px;
+      align-items: center;
+      margin-top: 28px;
+    }
+
+    .input {
+      width: 100%;
+      height: 56px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      padding: 0 18px;
+      outline: none;
+      font-size: 15px;
+    }
+
+    .input::placeholder { color: #8f98bd; }
+
+    .btn {
+      height: 56px;
+      border: 0;
+      border-radius: 18px;
+      padding: 0 22px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .18s ease, opacity .18s ease, box-shadow .18s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); }
+    .btn:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      box-shadow: 0 12px 30px rgba(124,156,255,0.28);
+    }
+
+    .btn-secondary {
+      color: var(--text);
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+
+    .status {
+      margin-top: 12px;
+      min-height: 24px;
+      padding-left: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .status.error { color: var(--danger); }
+    .status.success { color: var(--success); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 20px;
+      margin-top: 22px;
+    }
+
+    .section {
+      padding: 20px;
+      min-height: 520px;
+    }
+
+    .section h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+
+    .preview-empty {
+      height: 100%;
+      min-height: 430px;
+      border-radius: 20px;
+      border: 1px dashed rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.03);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      text-align: center;
+      padding: 24px;
+      line-height: 1.8;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,0.10);
+      background: rgba(255,255,255,0.04);
+      aspect-ratio: 4 / 5;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      background: rgba(255,255,255,0.04);
+    }
+
+    .card .label {
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      font-size: 12px;
+      background: rgba(9,12,24,0.62);
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .meta-item {
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      padding: 14px;
+    }
+
+    .meta-label {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .meta-value {
+      font-size: 14px;
+      line-height: 1.7;
+      word-break: break-all;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .links {
+      display: grid;
+      gap: 10px;
+      max-height: 360px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .link-item {
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.10);
+      font-size: 13px;
+      line-height: 1.6;
+      word-break: break-all;
+    }
+
+    .link-item a {
+      color: #c9d3ff;
+      text-decoration: none;
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    @media (max-width: 940px) {
+      .grid { grid-template-columns: 1fr; }
+      .section { min-height: auto; }
+    }
+
+    @media (max-width: 720px) {
+      .container { width: min(100% - 20px, 1180px); padding-top: 24px; }
+      .input-panel { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: 1fr; }
+      .btn { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <div class="badge">XHS Image Parser · Public Link Only</div>
+      <h1>小红书图片解析</h1>
+      <p class="sub">
+        输入公开的小红书分享链接，解析跳转后的页面资源，展示预览图并导出图片地址列表。
+      </p>
+    </section>
+
+    <section class="panel input-panel">
+      <input id="urlInput" class="input" placeholder="输入小红书分享链接，例如 http://xhslink.com/xxxxxx" />
+      <button id="parseBtn" class="btn btn-primary">开始解析</button>
+      <button id="downloadBtn" class="btn btn-secondary" disabled>下载结果</button>
+    </section>
+    <div id="status" class="status">等待输入链接</div>
+
+    <section class="grid">
+      <div class="panel section">
+        <h2>图片预览</h2>
+        <div class="hint">解析成功后会优先展示可直接访问的图片链接预览。</div>
+        <div id="previewRoot" class="preview-empty">
+          <div>
+            <div style="font-size:18px;margin-bottom:8px;color:#eef2ff;">还没有预览内容</div>
+            <div>输入链接并点击“开始解析”后，这里会显示图片卡片。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel section">
+        <h2>解析结果</h2>
+        <div class="hint">包含跳转后的真实地址、图片数量，以及可下载的 JSON 文件。</div>
+
+        <div class="meta">
+          <div class="meta-item">
+            <div class="meta-label">输入链接</div>
+            <div class="meta-value" id="inputUrlValue">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">真实地址</div>
+            <div class="meta-value" id="finalUrlValue">—</div>
+          </div>
+          <div class="meta-item">
+            <div class="meta-label">图片数量</div>
+            <div class="meta-value" id="countValue">0</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button id="copyBtn" class="btn btn-secondary" disabled>复制全部链接</button>
+        </div>
+
+        <div id="linksRoot" class="links"></div>
+
+        <div class="footer-note">
+          仅适合你有权访问的公开页面。若目标页面为动态渲染、跳 App 或受平台风控影响，解析结果可能为空或不完整。
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const urlInput = document.getElementById('urlInput');
+    const parseBtn = document.getElementById('parseBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const statusEl = document.getElementById('status');
+    const previewRoot = document.getElementById('previewRoot');
+    const linksRoot = document.getElementById('linksRoot');
+    const inputUrlValue = document.getElementById('inputUrlValue');
+    const finalUrlValue = document.getElementById('finalUrlValue');
+    const countValue = document.getElementById('countValue');
+
+    let latestPayload = null;
+
+    function setStatus(text, type = '') {
+      statusEl.className = 'status' + (type ? ' ' + type : '');
+      statusEl.textContent = text;
+    }
+
+    function renderEmptyPreview() {
+      previewRoot.className = 'preview-empty';
+      previewRoot.innerHTML = `
+        <div>
+          <div style="font-size:18px;margin-bottom:8px;color:#eef2ff;">没有可预览的图片</div>
+          <div>这通常表示页面是动态加载、跳转失败，或当前返回内容里没有直链图片资源。</div>
+        </div>
+      `;
+    }
+
+    function renderPreview(images) {
+      if (!images || !images.length) {
+        renderEmptyPreview();
+        return;
+      }
+
+      previewRoot.className = 'gallery';
+      previewRoot.innerHTML = images.map((url, index) => `
+        <div class="card">
+          <img src="${url}" alt="preview-${index}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').style.display='none'" />
+          <div class="label">第 ${index + 1} 张</div>
+        </div>
+      `).join('');
+    }
+
+    function renderLinks(images) {
+      if (!images || !images.length) {
+        linksRoot.innerHTML = '<div class="link-item">暂无图片链接</div>';
+        return;
+      }
+      linksRoot.innerHTML = images.map((url, index) => `
+        <div class="link-item">
+          <div style="margin-bottom:6px;color:#eef2ff;">${index + 1}. <a href="${url}" target="_blank" rel="noreferrer">打开图片</a></div>
+          <div>${url}</div>
+        </div>
+      `).join('');
+    }
+
+    function updateMeta(payload) {
+      inputUrlValue.textContent = payload.inputUrl || '—';
+      finalUrlValue.textContent = payload.finalUrl || '—';
+      countValue.textContent = String(payload.count || 0);
+    }
+
+    async function parseUrl() {
+      const url = urlInput.value.trim();
+      if (!url) {
+        setStatus('请先输入链接', 'error');
+        return;
+      }
+
+      parseBtn.disabled = true;
+      downloadBtn.disabled = true;
+      copyBtn.disabled = true;
+      setStatus('正在解析链接并提取图片资源...');
+
+      try {
+        const res = await fetch('/api/parse', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          throw new Error(data.error || '解析失败');
+        }
+
+        latestPayload = data;
+        updateMeta(data);
+        renderPreview(data.images || []);
+        renderLinks(data.images || []);
+        downloadBtn.disabled = false;
+        copyBtn.disabled = false;
+        setStatus(`解析完成，共提取 ${data.count || 0} 张图片`, 'success');
+      } catch (err) {
+        latestPayload = null;
+        updateMeta({});
+        renderEmptyPreview();
+        linksRoot.innerHTML = '';
+        setStatus(err.message || '请求失败', 'error');
+      } finally {
+        parseBtn.disabled = false;
+      }
+    }
+
+    function downloadResult() {
+      if (!latestPayload) return;
+      const blob = new Blob([JSON.stringify(latestPayload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = 'xhs-images.json';
+      a.click();
+      URL.revokeObjectURL(objectUrl);
+    }
+
+    async function copyLinks() {
+      if (!latestPayload?.images?.length) return;
+      const text = latestPayload.images.join('\n');
+      await navigator.clipboard.writeText(text);
+      setStatus('图片链接已复制到剪贴板', 'success');
+    }
+
+    parseBtn.addEventListener('click', parseUrl);
+    downloadBtn.addEventListener('click', downloadResult);
+    copyBtn.addEventListener('click', copyLinks);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') parseUrl();
+    });
+  </script>
+</body>
+</html>
