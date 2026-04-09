@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XHS Image Parser</title>
+  <title>XHS / INS Image Parser</title>
   <style>
     :root {
       --bg-1: #0b1020;
@@ -299,15 +299,15 @@
 <body>
   <main class="container">
     <section class="hero">
-      <div class="badge">XHS Image Parser · Public Link Only</div>
-      <h1>小红书图片解析</h1>
+      <div class="badge">XHS / INS Image Parser · Public Link Only</div>
+      <h1>小红书 / Instagram 图片解析</h1>
       <p class="sub">
-        输入公开的小红书分享链接，解析跳转后的页面资源，展示预览图并导出图片地址列表。
+        输入公开的小红书或 Instagram 链接，解析跳转后的页面资源，展示预览图并导出图片地址列表。
       </p>
     </section>
 
     <section class="panel input-panel">
-      <input id="urlInput" class="input" placeholder="输入小红书分享链接，例如 http://xhslink.com/xxxxxx" />
+      <input id="urlInput" class="input" placeholder="输入小红书/Instagram 链接，例如 http://xhslink.com/xxxxxx 或 https://www.instagram.com/p/xxxx/" />
       <button id="parseBtn" class="btn btn-primary">开始解析</button>
       <button id="downloadBtn" class="btn btn-secondary" disabled>下载结果</button>
     </section>
@@ -468,7 +468,8 @@
       const objectUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objectUrl;
-      a.download = 'xhs-images.json';
+      const platform = latestPayload.platform || 'images';
+      a.download = `${platform}-images.json`;
       a.click();
       URL.revokeObjectURL(objectUrl);
     }
