@@ -395,10 +395,38 @@
       previewRoot.className = 'gallery';
       previewRoot.innerHTML = images.map((url, index) => `
         <div class="card">
+          <button
+            type="button"
+            onclick="downloadImage(decodeURIComponent('${encodeURIComponent(url)}'))"
+            style="position:absolute;top:10px;right:10px;z-index:2;border:1px solid rgba(255,255,255,0.22);background:rgba(9,12,24,0.72);color:#eef2ff;border-radius:12px;padding:6px 10px;cursor:pointer;font-size:12px;"
+          >下载</button>
           <img src="${url}" alt="preview-${index}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.card').style.display='none'" />
           <div class="label">第 ${index + 1} 张</div>
         </div>
       `).join('');
+    }
+
+    async function downloadImage(url) {
+      if (!url) return;
+      try {
+        setStatus('正在下载图片...');
+        const response = await fetch(url, { mode: 'cors' });
+        if (!response.ok) {
+          throw new Error('下载失败：远程图片不可访问');
+        }
+        const blob = await response.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        const cleanUrl = url.split('?')[0];
+        const nameFromUrl = cleanUrl.split('/').pop() || `image-${Date.now()}.jpg`;
+        a.download = nameFromUrl;
+        a.click();
+        URL.revokeObjectURL(objectUrl);
+        setStatus('图片下载成功', 'success');
+      } catch (err) {
+        setStatus(err.message || '图片下载失败（可能受跨域限制）', 'error');
+      }
     }
 
     function renderLinks(images) {
